@@ -1559,7 +1559,6 @@ async function koSave(){ if(S.busy || dayChanged()) return; const f = koForm(), 
   const ls = f.lines.filter(l => l.code || l.product || l.qta || l.qdoi || l.kim);
   if(!ls.length) return koErr(T("Hãy nhập ít nhất một mã hàng."));
   for(const l of ls){ if(!String(l.product||"").trim()) return koErr(T("Hãy chọn tên sản phẩm cho từng dòng."));
-    if(!String(l.code||"").trim()) return koErr(T("Hãy chọn mã hàng cho từng dòng."));
     if([l.qta, l.qdoi, l.kim].some(v => isNaN(koNum(v)))) return koErr(T("Số lượng chỉ nhập số nguyên."));
     if(koNum(l.qdoi)>=12) return koErr(T("Số đôi lẻ phải nhỏ hơn 12 (1 tá = 12 đôi)."));
     if(!koQty(l)) return koErr(T("Hãy nhập số lượng thực tế cho {p}.",{p:l.product}));
@@ -1568,7 +1567,7 @@ async function koSave(){ if(S.busy || dayChanged()) return; const f = koForm(), 
   const lead = a.role==="leader", pin = lead ? String(f.pin||"").trim() : String(f.pin||"").replace(/\D/g,"");
   if(lead ? !pin : pin.length!==4) return koErr(T(lead ? "Hãy nhập mật khẩu tài khoản tổ trưởng." : "Mã PIN gồm đúng 4 chữ số."));
   const ok = lead ? await koPwOk(a, pin) : await pinOk(a, pin); if(ok==="lock") return koErr(T("Nhập sai nhiều lần. Chờ 1 phút rồi thử lại.")); if(!ok){ f.pin = ""; renderCheck(); return koErr(T(lead ? "Sai mật khẩu." : "Sai mã PIN.")); }
-  const now = new Date().toISOString(), lines = ls.map(l => ({id:l.id, code:String(l.code).trim(), product:String(l.product).trim(), qty:koQty(l), kim:koNum(l.kim)}));
+  const now = new Date().toISOString(), lines = ls.map(l => ({id:l.id, code:String(l.code||"").trim(), product:String(l.product).trim(), qty:koQty(l), kim:koNum(l.kim)}));
   const doc = {date:S.today, month:S.today.slice(0,7), machineId:m.id, machineName:m.name, lines:lines, qtyTotal:lines.reduce((x,l) => x+l.qty, 0), kimTotal:lines.reduce((x,l) => x+l.kim, 0), by:a.name, byId:f.person, deviceId:S.me.id, at:now, firstAt:prev ? prev.firstAt||prev.at : now,
     hist:prev ? (prev.hist||[]).concat([{at:prev.at, by:prev.by, qtyTotal:prev.qtyTotal, kimTotal:prev.kimTotal}]).slice(-30) : []};
   S.busy = true;
@@ -2678,12 +2677,11 @@ async function kmSave(){ const f = S.kom; if(!f || f.loading || S.busy) return;
   const ls = f.lines.filter(l => l.code || l.product || l.qta || l.qdoi || l.kim);
   if(!ls.length) return toast(T("Hãy nhập ít nhất một mã hàng."));
   for(const l of ls){ if(!String(l.product||"").trim()) return toast(T("Hãy chọn tên sản phẩm cho từng dòng."));
-    if(!String(l.code||"").trim()) return toast(T("Hãy chọn mã hàng cho từng dòng."));
     if([l.qta, l.qdoi, l.kim].some(v => isNaN(koNum(v)))) return toast(T("Số lượng chỉ nhập số nguyên."));
     if(koNum(l.qdoi)>=12) return toast(T("Số đôi lẻ phải nhỏ hơn 12 (1 tá = 12 đôi)."));
     if(!koQty(l)) return toast(T("Hãy nhập số lượng thực tế cho {p}.",{p:l.product}));
     if(koNum(l.kim) > koQty(l)) return toast(T("Số phát hiện kim của {p} lớn hơn số lượng thực tế.",{p:l.product})); }
-  const prev = f.prev, now = new Date().toISOString(), lines = ls.map(l => ({id:l.id, code:String(l.code).trim(), product:String(l.product).trim(), qty:koQty(l), kim:koNum(l.kim)}));
+  const prev = f.prev, now = new Date().toISOString(), lines = ls.map(l => ({id:l.id, code:String(l.code||"").trim(), product:String(l.product).trim(), qty:koQty(l), kim:koNum(l.kim)}));
   const doc = {date:f.date, month:f.date.slice(0,7), machineId:m.id, machineName:m.name, lines:lines, qtyTotal:lines.reduce((x,l) => x+l.qty, 0), kimTotal:lines.reduce((x,l) => x+l.kim, 0),
     by:S.me.name, byId:S.me.id, byMgr:true, mgrNote:String(f.note||"").trim(), deviceId:"", at:now, firstAt:prev ? prev.firstAt||prev.at : now,
     hist:prev ? (prev.hist||[]).concat([{at:prev.at, by:prev.by, qtyTotal:prev.qtyTotal, kimTotal:prev.kimTotal}]).slice(-30) : []};
